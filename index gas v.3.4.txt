@@ -1,0 +1,2277 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full bg-slate-100">
+<head>
+  <script>
+  function loadDropdownData() {
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run.withSuccessHandler(function(res) {
+        if (!res) return;
+        
+        const pemberiSelect = document.getElementById('formPemberi');
+        const penerimaSelect = document.getElementById('formPenerima');
+        const managerSelect = document.getElementById('formMengetahui');
+
+      if (pemberiSelect && res.pegawai) {
+          let optsPemberi = '<option value="">-- Pilih Pemberi --</option>';
+          res.pegawai.forEach(function(item) {
+            optsPemberi += `<option value="${item}">${item}</option>`;
+          });
+          pemberiSelect.innerHTML = optsPemberi;
+        }
+
+        if (penerimaSelect && res.pegawai) {
+          let optsPenerima = '<option value="">-- Pilih Penerima --</option>';
+          res.pegawai.forEach(function(item) {
+            optsPenerima += `<option value="${item}">${item}</option>`;
+          });
+          penerimaSelect.innerHTML = optsPenerima;
+        }
+
+        if (managerSelect && res.manager) {
+          let opts = '<option value="">-- Pilih Manager --</option>';
+          res.manager.forEach(function(item) {
+            opts += `<option value="${item}">${item}</option>`;
+          });
+          managerSelect.innerHTML = opts;
+        }
+      }).getDropdownMasterData();
+    }
+  }
+
+  // Panggil saat aplikasi selesai dimuat
+  document.addEventListener("DOMContentLoaded", function() {
+    loadDropdownData();
+  });
+</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIM-ALKER PLN ES SBU</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            pln: {
+              blue: '#00a2e8',
+              darkblue: '#005082',
+              navy: '#0b192c',
+              yellow: '#fff200',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- FontAwesome 6 & SweetAlert2 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  
+  <!-- jQuery & Select2 untuk Search Dropdown -->
+  <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .d-none { display: none !important; }
+    
+    /* Select2 Tailwind CSS Override */
+    .select2-container .select2-selection--single { height: 34px !important; border: 1px solid #cbd5e1 !important; border-radius: 0.5rem !important; }
+    .select2-container--default .select2-selection--single .select2-selection__rendered { line-height: 32px !important; font-size: 0.75rem !important; color: #334155 !important; }
+    .select2-container--default .select2-selection--single .select2-selection__arrow { height: 32px !important; }
+    .select2-search__field { font-size: 0.75rem !important; outline: none !important; border-radius: 0.25rem !important; }
+    .select2-results__option { font-size: 0.75rem !important; }
+
+    .auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+    .app-shell { min-height: 100vh; display: flex; width: 100%; }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fadeIn { animation: fadeIn 0.25s ease-out forwards; }
+    
+    @media print {
+      body * { visibility: hidden; }
+      #printableArea, #printableArea * { visibility: visible; }
+      #printableArea { position: absolute; left: 0; top: 0; width: 100%; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="h-full text-slate-800 antialiased flex flex-col bg-slate-100 overflow-hidden">
+
+  <div id="fullLoadingOverlay" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex flex-col items-center justify-center text-white d-none">
+    <div class="w-12 h-12 border-4 border-pln-blue border-t-transparent rounded-full animate-spin mb-3"></div>
+    <p class="text-sm font-semibold tracking-wide" id="loadingText">Memproses data...</p>
+  </div>
+
+  <section id="loginSection" class="auth-page bg-gradient-to-tr from-pln-navy via-slate-900 to-pln-darkblue p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-700/30">
+      
+      <!-- Header Login -->
+      <div class="p-8 text-center bg-gradient-to-b from-pln-darkblue to-slate-900 text-white relative">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-pln-blue to-pln-yellow text-slate-900 text-3xl font-black mb-3 shadow-lg shadow-blue-500/20">
+          <i class="fa-solid fa-bolt text-pln-navy"></i>
+        </div>
+        <h2 class="text-xl font-extrabold tracking-wide uppercase">SIM-ALKER PLN ES SBU</h2>
+        <p class="text-xs text-slate-300 font-medium mt-1">Sistem Manajemen Alat Kerja</p>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" onsubmit="window.AppModule.handleLogin(event)" class="p-8 space-y-5">
+        <div id="loginAlert" class="d-none p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
+          <i class="fa-solid fa-circle-exclamation text-rose-500"></i>
+          <span id="loginAlertText">Username atau password salah!</span>
+        </div>
+
+        <!-- Credential Default telah dihilangkan -->
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5 uppercase tracking-wider">Username</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+              <i class="fa-solid fa-user text-sm"></i>
+            </span>
+            <input type="text" id="loginUsername" required class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-pln-blue focus:border-transparent transition" placeholder="Masukkan username">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5 uppercase tracking-wider">Password</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+              <i class="fa-solid fa-lock text-sm"></i>
+            </span>
+            <input type="password" id="loginPassword" required class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-pln-blue focus:border-transparent transition" placeholder="••••••••">
+          </div>
+        </div>
+
+        <button type="submit" id="btnLoginSubmit" class="w-full py-3 bg-gradient-to-r from-pln-darkblue to-pln-blue hover:from-slate-800 hover:to-pln-darkblue text-white font-semibold text-sm rounded-xl shadow-lg shadow-blue-500/25 transition transform active:scale-95 flex items-center justify-center gap-2">
+          <span>Masuk Aplikasi</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <div id="appSection" class="app-shell d-none h-full flex flex-col md:flex-row overflow-hidden relative">
+    
+    <!-- MOBILE BACKDROP OVERLAY -->
+    <div id="sidebarOverlay" onclick="window.AppModule.toggleMobileSidebar()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-30 hidden md:hidden transition-opacity"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 -translate-x-full md:translate-x-0 bg-slate-900 text-slate-300 w-64 flex-shrink-0 flex flex-col justify-between transition-transform duration-300 z-40 shadow-xl h-full">
+      <div>
+        <!-- Sidebar Brand -->
+        <div class="p-5 flex items-center justify-between border-b border-slate-800">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-pln-darkblue to-pln-blue flex items-center justify-center text-white font-bold text-lg shadow-md shadow-blue-500/20">
+              <i class="fa-solid fa-bolt text-pln-yellow"></i>
+            </div>
+            <div>
+              <h2 class="font-extrabold text-white tracking-wide text-sm leading-tight">SIM-ALKER</h2>
+              <p class="text-[10px] text-slate-400 font-medium" id="sidebarUlpText">PLN ES SBU</p>
+            </div>
+          </div>
+          <button onclick="window.AppModule.toggleMobileSidebar()" class="md:hidden text-slate-400 hover:text-white">
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
+
+        <!-- User Profile Card -->
+        <div class="p-4 mx-3 my-3 bg-slate-800/80 rounded-xl border border-slate-700/50 flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-pln-blue to-pln-darkblue text-white flex items-center justify-center font-bold text-xs uppercase shadow" id="userAvatar">
+            A
+          </div>
+          <div class="overflow-hidden">
+            <p class="text-xs font-semibold text-white truncate" id="userFullName">Administrator</p>
+            <span class="inline-block text-[10px] font-medium px-2 py-0.5 bg-blue-500/20 text-blue-300 rounded-full border border-blue-500/30 capitalize" id="userRoleBadge">Admin</span>
+          </div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="px-3 py-2 space-y-1 text-xs">
+          <a href="#" onclick="window.AppModule.showPage('dashboard')" id="nav-dashboard" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition text-slate-300 hover:bg-slate-800 hover:text-white bg-slate-800 text-white">
+            <i class="fa-solid fa-chart-pie text-sm w-5"></i>
+            <span>Dashboard</span>
+          </a>
+          <a href="#" onclick="window.AppModule.showPage('transaksi')" id="nav-transaksi" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition text-slate-300 hover:bg-slate-800 hover:text-white">
+            <i class="fa-solid fa-right-left text-sm w-5"></i>
+            <span>Transaksi ALKER</span>
+          </a>
+          <a href="#" onclick="window.AppModule.showPage('logRetur')" id="nav-logRetur" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition text-slate-300 hover:bg-slate-800 hover:text-white admin-only">
+            <i class="fa-solid fa-rotate-left text-sm w-5"></i>
+            <span>Log Retur ALKER</span>
+          </a>
+          <a href="#" onclick="window.AppModule.showPage('stok')" id="nav-stok" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition text-slate-300 hover:bg-slate-800 hover:text-white admin-only">
+            <i class="fa-solid fa-boxes-stacked text-sm w-5"></i>
+            <span>Stok ALKER</span>
+          </a>
+          <a href="#" onclick="window.AppModule.showPage('expired')" id="nav-expired" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition text-slate-300 hover:bg-slate-800 hover:text-white admin-only">
+            <i class="fa-solid fa-clock-rotate-left text-sm w-5"></i>
+            <span>Masa Ekonomis & Expired</span>
+          </a>
+          <a href="#" onclick="window.AppModule.showPage('master')" id="nav-master" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition text-slate-300 hover:bg-slate-800 hover:text-white admin-only">
+            <i class="fa-solid fa-database text-sm w-5"></i>
+            <span>Master Data ALKER</span>
+          </a>
+          <a href="#" onclick="window.AppModule.showPage('kendaraan')" id="nav-kendaraan" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition text-slate-300 hover:bg-slate-800 hover:text-white admin-only">
+            <i class="fa-solid fa-truck text-sm w-5"></i>
+            <span>Database Kendaraan</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Footer Logout -->
+      <div class="p-3 border-t border-slate-800">
+        <button onclick="window.AppModule.logout()" class="w-full flex items-center justify-center gap-2 py-2.5 bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-white rounded-xl text-xs font-semibold transition border border-rose-500/20">
+          <i class="fa-solid fa-right-from-bracket"></i>
+          <span>Keluar</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col min-w-0 overflow-y-auto w-full">
+      
+      <!-- TOP HEADER BAR -->
+      <header class="bg-white border-b border-slate-200 sticky top-0 z-20 px-4 py-3 flex items-center justify-between shadow-sm">
+        <div class="flex items-center gap-3">
+          <button onclick="window.AppModule.toggleMobileSidebar()" class="md:hidden p-2 text-slate-600 hover:bg-slate-100 rounded-lg">
+            <i class="fa-solid fa-bars text-lg"></i>
+          </button>
+          <div class="flex items-center gap-3">
+            <img src="https://lh3.googleusercontent.com/d/1o92a9flRSDr8epQA7UTkBl0GpftUXP9d" alt="Logo PLN" class="h-9 w-auto object-contain">
+            <div>
+              <h1 class="text-base font-bold text-slate-800" id="currentPageTitle">Dashboard Overview</h1>
+              <p class="text-xs text-slate-500 hidden sm:block">Aplikasi Pengelolaan Alat Kerja PLN ES SBU</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button onclick="window.AppModule.loadInitialData()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold shadow-sm transition flex items-center gap-1.5 active:scale-95 border border-slate-300" title="Sinkronkan & Refresh Data Backend">
+            <i class="fa-solid fa-rotate text-xs text-pln-blue"></i>
+            <span class="hidden sm:inline">Sync Data</span>
+          </button>
+          <button onclick="window.AppModule.openModalForm('Barang Keluar')" class="px-3.5 py-2 bg-gradient-to-r from-pln-darkblue to-pln-blue text-white rounded-xl text-xs font-semibold shadow-md hover:opacity-95 transition flex items-center gap-1.5 active:scale-95">
+            <i class="fa-solid fa-plus"></i>
+            <span class="hidden sm:inline">Transaksi Baru</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- CONTENT BODY CONTAINER -->
+      <div class="p-4 sm:p-6 space-y-6 flex-1">
+        
+        <!-- PAGE 1: DASHBOARD -->
+        <section id="page-dashboard" class="app-page space-y-6 animate-fadeIn">
+          <!-- Stat Cards Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+              <div>
+                <p class="text-[11px] font-semibold uppercase text-slate-400 tracking-wider">Total Transaksi</p>
+                <h3 class="text-2xl font-extrabold text-slate-800 mt-1" id="dashTotalTx">0</h3>
+                <span class="text-[10px] text-emerald-600 font-medium"><i class="fa-solid fa-rotate me-0.5"></i> Sync Realtime</span>
+              </div>
+              <div class="w-12 h-12 rounded-xl bg-blue-50 text-pln-blue flex items-center justify-center text-xl">
+                <i class="fa-solid fa-receipt"></i>
+              </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+              <div>
+                <p class="text-[11px] font-semibold uppercase text-slate-400 tracking-wider">Barang Keluar</p>
+                <h3 class="text-2xl font-extrabold text-slate-800 mt-1" id="dashKeluarTx">0</h3>
+                <span class="text-[10px] text-amber-600 font-medium">Operasional Lapangan</span>
+              </div>
+              <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                <i class="fa-solid fa-arrow-up-from-bracket"></i>
+              </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+              <div>
+                <p class="text-[11px] font-semibold uppercase text-slate-400 tracking-wider">Barang Masuk</p>
+                <h3 class="text-2xl font-extrabold text-slate-800 mt-1" id="dashMasukTx">0</h3>
+                <span class="text-[10px] text-emerald-600 font-medium">Pengadaan & Pengembalian</span>
+              </div>
+              <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                <i class="fa-solid fa-arrow-down-to-bracket"></i>
+              </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+              <div>
+                <p class="text-[11px] font-semibold uppercase text-slate-400 tracking-wider">ALKER Warning / Expired</p>
+                <h3 class="text-2xl font-extrabold text-rose-600 mt-1" id="dashExpiredCount">0</h3>
+                <span class="text-[10px] text-rose-500 font-medium">Perlu Pengantian</span>
+              </div>
+              <div class="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Action Banner -->
+          <div class="bg-gradient-to-r from-pln-navy via-slate-900 to-pln-darkblue p-5 rounded-2xl text-white shadow-lg flex flex-col md:flex-row items-center justify-between gap-4">
+            <div>
+              <h3 class="font-bold text-lg flex items-center gap-2">
+                <i class="fa-solid fa-bolt text-pln-yellow"></i> Transaksi Alat Kerja (ALKER) Quick Entry
+              </h3>
+              <p class="text-xs text-slate-300 mt-1">Buat tanda terima digital lengkap dengan tanda tangan 3 pihak & foto dokumentasi link Drive.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+              <button onclick="window.AppModule.openModalForm('Barang Keluar')" class="flex-1 md:flex-initial px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition shadow flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-arrow-up-from-bracket"></i> Barang Keluar
+              </button>
+              <button onclick="window.AppModule.openModalForm('Barang Masuk')" class="flex-1 md:flex-initial px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold transition shadow flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-arrow-down-to-bracket"></i> Barang Masuk
+              </button>
+              <button onclick="window.AppModule.openModalForm('Retur')" class="flex-1 md:flex-initial px-4 py-2.5 bg-blue-500 hover:bg-blue-600 text-white rounded-xl text-xs font-bold transition shadow flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-rotate-left"></i> Transaksi Retur
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
+              <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-clock-rotate-left text-pln-blue"></i> Transaksi Terbaru
+              </h3>
+              <button onclick="window.AppModule.showPage('transaksi')" class="text-xs font-semibold text-pln-blue hover:underline">Lihat Semua →</button>
+            </div>
+            <div class="overflow-x-auto max-w-full pb-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:bg-slate-100 [&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-slate-400">
+              <table class="w-full text-left border-collapse text-xs min-w-[1200px]">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider">
+                    <th class="p-3">ID Transaksi</th>
+                    <th class="p-3">Tanggal</th>
+                    <th class="p-3">Pemberi</th>
+                    <th class="p-3">Penerima</th>
+                    <th class="p-3">ULP</th>
+                    <th class="p-3">Status</th>
+                    <th class="p-3 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="dashTableBody" class="divide-y divide-slate-100">
+                  <!-- JS Inserted -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="page-transaksi" class="app-page d-none space-y-4 animate-fadeIn">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+            <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+              <div class="relative flex-1">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                  <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                </span>
+                <input type="text" id="txSearchInput" onkeyup="window.AppModule.renderTxTable()" class="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-pln-blue transition" placeholder="Cari ID, Pemberi, Penerima, atau ULP...">
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="txFilterStatus" onchange="window.AppModule.renderTxTable()" class="px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-pln-blue">
+                  <option value="">Semua Status</option>
+                  <option value="Barang Keluar">Barang Keluar</option>
+                  <option value="Barang Masuk">Barang Masuk</option>
+                  <option value="Retur">Retur</option>
+                </select>
+
+                <input type="date" id="txFilterStartDate" onchange="window.AppModule.renderTxTable()" class="px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-pln-blue">
+                <span class="text-xs text-slate-400">s/d</span>
+                <input type="date" id="txFilterEndDate" onchange="window.AppModule.renderTxTable()" class="px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-pln-blue">
+
+                <button onclick="window.AppModule.resetTxFilters()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-medium transition">Reset</button>
+<button onclick="window.AppModule.loadInitialData()" class="px-3 py-2 bg-blue-50 hover:bg-blue-100 text-pln-blue rounded-xl text-xs font-semibold transition border border-blue-200 flex items-center gap-1.5 active:scale-95" title="Refresh Data Transaksi">
+  <i class="fa-solid fa-rotate text-xs"></i>
+  <span>Refresh</span>
+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider">
+                    <th class="p-3">ID Transaksi</th>
+                    <th class="p-3">Tanggal</th>
+                    <th class="p-3">Pemberi</th>
+                    <th class="p-3">Penerima</th>
+                    <th class="p-3">ULP</th>
+                    <th class="p-3">Rincian ALKER</th>
+                    <th class="p-3">Status</th>
+                    <th class="p-3 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="txMainTableBody" class="divide-y divide-slate-100">
+                  <!-- JS Inserted -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="page-logRetur" class="app-page d-none space-y-4 animate-fadeIn">
+          <div class="bg-blue-50/80 border border-blue-200 p-4 rounded-2xl text-xs text-slate-700 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-pln-blue text-white flex items-center justify-center font-bold text-lg flex-shrink-0">
+              <i class="fa-solid fa-rotate-left"></i>
+            </div>
+            <div>
+              <p class="font-bold text-pln-darkblue">Ketentuan Logging Retur ALKER:</p>
+              <p class="text-slate-600">Transaksi retur dicatat khusus sebagai pengembalian alat kerja secara terpisah untuk mempermudah audit & pemeliharaan.</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-slate-200 bg-slate-50/50">
+              <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-rotate-left text-blue-600"></i> Riwayat Transaksi Retur Alat Kerja
+              </h3>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider">
+                    <th class="p-3">ID Retur</th>
+                    <th class="p-3">ID Transaksi</th>
+                    <th class="p-3">Tanggal</th>
+                    <th class="p-3">Pemberi</th>
+                    <th class="p-3">Penerima</th>
+                    <th class="p-3">ULP</th>
+                    <th class="p-3">Detail Item Retur</th>
+                    <th class="p-3">Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody id="returTableBody" class="divide-y divide-slate-100">
+                  <!-- JS Inserted -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="page-stok" class="app-page d-none space-y-4 animate-fadeIn">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+            <div class="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                  <i class="fa-solid fa-boxes-stacked text-pln-blue"></i> Monitoring Stok Realtime Alat Kerja (ALKER)
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">Stok ALKER diperbarui secara otomatis berdasarkan histori transaksi Barang Masuk dan Barang Keluar.</p>
+              </div>
+              <div class="relative w-full sm:w-64">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                  <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                </span>
+                <input type="text" id="stokSearchInput" onkeyup="window.AppModule.filterStokCards()" class="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-pln-blue transition" placeholder="Cari nama atau ID ALKER...">
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="stokCardsGrid">
+              <!-- JS Inserted -->
+            </div>
+          </div>
+        </section>
+
+        <section id="page-expired" class="app-page d-none space-y-4 animate-fadeIn">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+            <div class="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                  <i class="fa-solid fa-clock-rotate-left text-rose-500"></i> Monitoring Masa Ekonomis & Kelayakan ALKER
+                </h3>
+                <p class="text-xs text-slate-500 mt-1">Sistem otomatis menghitung tanggal kedaluwarsa berdasarkan Tanggal Pengadaan + Masa Ekonomis (Tahun).</p>
+              </div>
+              <div class="relative w-full sm:w-64">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                  <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                </span>
+                <input type="text" id="expiredSearchInput" onkeyup="window.AppModule.renderExpiredTable()" class="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-pln-blue transition" placeholder="Cari ID atau Nama ALKER...">
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider">
+                    <th class="p-3">ID ALKER</th>
+                    <th class="p-3">Nama Alat Kerja</th>
+                    <th class="p-3 text-slate-700 font-extrabold bg-slate-200/70 rounded-t-lg border-b-2 border-slate-400">Stok Master</th>
+                    <th class="p-3 text-pln-blue font-extrabold bg-blue-50 rounded-t-lg border-b-2 border-pln-blue">Stok Realtime</th>
+                    <th class="p-3">Tgl Pengadaan</th>
+                    <th class="p-3">Masa Ekonomis</th>
+                    <th class="p-3">Tgl Expired</th>
+                    <th class="p-3">Status Kelayakan</th>
+                  </tr>
+                </thead>
+                <tbody id="expiredTableBody" class="divide-y divide-slate-100">
+                  <!-- JS Inserted -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="page-master" class="app-page d-none space-y-4 animate-fadeIn">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
+              <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-database text-pln-blue"></i> Master Catalog ALKER
+              </h3>
+              <div class="flex items-center gap-2 w-full sm:w-auto">
+                <div class="relative flex-1 sm:w-64">
+                  <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                    <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                  </span>
+                  <input type="text" id="masterSearchInput" onkeyup="window.AppModule.renderMasterTable()" class="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-pln-blue transition" placeholder="Cari ID atau Nama ALKER...">
+                </div>
+                <button onclick="window.AppModule.openMasterModal()" class="px-3.5 py-2 bg-pln-blue hover:bg-pln-darkblue text-white rounded-xl text-xs font-bold transition shadow whitespace-nowrap">
+                  + Tambah ALKER Baru
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                 <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider">
+                    <th class="p-3">ID ALKER</th>
+                    <th class="p-3">Nama ALKER</th>
+                    <th class="p-3 text-slate-700 font-extrabold bg-slate-200/70 rounded-t-lg border-b-2 border-slate-400">Stok Master</th>
+                    <th class="p-3 text-pln-blue font-extrabold bg-blue-50 rounded-t-lg border-b-2 border-pln-blue">Stok Realtime</th>
+                    <th class="p-3">Masa Ekonomis</th>
+                    <th class="p-3">Tgl Pengadaan</th>
+                    <th class="p-3 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="masterTableBody" class="divide-y divide-slate-100">
+                  <!-- JS Inserted -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+       </section>
+
+        <!-- PAGE: KENDARAAN -->
+        <section id="page-kendaraan" class="app-page d-none space-y-4 animate-fadeIn">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
+              <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-truck text-pln-blue"></i> Database Kendaraan Operasional
+              </h3>
+              <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                <select id="kendaraanFilterServis" onchange="window.AppModule.renderKendaraanTable()" class="px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-pln-blue bg-white">
+                  <option value="">Semua Status Servis</option>
+                  <option value="SUDAH">Sudah Servis Bulan Ini</option>
+                  <option value="BELUM">Belum Servis Bulan Ini</option>
+                </select>
+                <div class="relative flex-1 sm:w-64">
+                  <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                    <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                  </span>
+                  <input type="text" id="kendaraanSearchInput" onkeyup="window.AppModule.renderKendaraanTable()" class="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-pln-blue transition" placeholder="Cari Nopol atau Area...">
+                </div>
+                <button onclick="window.AppModule.openKendaraanModal()" class="px-3.5 py-2 bg-pln-blue hover:bg-pln-darkblue text-white rounded-xl text-xs font-bold transition shadow admin-only whitespace-nowrap">
+                  + Tambah
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+               <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[10px]">
+                    <th class="p-2 whitespace-nowrap">Area</th>
+                    <th class="p-2 whitespace-nowrap">Rayon</th>
+                    <th class="p-2 whitespace-nowrap">Nopol</th>
+                    <th class="p-2 whitespace-nowrap">Peruntukan</th>
+                    <th class="p-2 whitespace-nowrap">Jenis Kendaraan</th>
+                    <th class="p-2 whitespace-nowrap">Bahan Bakar</th>
+                    <th class="p-2 whitespace-nowrap">Vendor</th>
+                    <th class="p-2 whitespace-nowrap">Bulan/Thn Pemberian</th>
+                    <th class="p-2 whitespace-nowrap">Habis Masa Ekonomis</th>
+                   <th class="p-2 whitespace-nowrap text-center">Status Kelayakan</th>
+                    <th class="p-2 whitespace-nowrap">Kondisi Saat Ini</th>
+                    <th class="p-2 whitespace-nowrap text-center">Status Servis Bulan Ini</th>
+                    <th class="p-2 text-center admin-only whitespace-nowrap">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="kendaraanTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </div> <!-- Tutup Content Body Container -->
+    </main>
+  </div> <!-- Tutup App Shell -->
+
+  <!-- MODAL: KENDARAAN -->
+  <div id="modalKendaraan" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm d-none flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-100">
+      <div class="p-4 bg-gradient-to-r from-pln-darkblue to-pln-blue text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm flex items-center gap-2" id="modalKendaraanTitle"><i class="fa-solid fa-truck"></i> Form Kendaraan</h3>
+        <button onclick="window.AppModule.closeKendaraanModal()" class="text-white/80 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="kendaraanForm" onsubmit="window.AppModule.handleKendaraanSubmit(event)" class="p-4 space-y-4 max-h-[75vh] overflow-y-auto">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Area</label>
+            <input type="text" id="kendaraanArea" required placeholder="SURABAYA UTARA" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 uppercase">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Rayon</label>
+            <input type="text" id="kendaraanRayon" required placeholder="AREA" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 uppercase">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Polisi</label>
+            <input type="text" id="kendaraanNopol" required placeholder="B 1091 HZP" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 uppercase">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Peruntukan</label>
+            <input type="text" id="kendaraanPeruntukan" required placeholder="MB JARINGAN PLN" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 uppercase">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+           <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Kendaraan</label>
+            <input type="text" id="kendaraanJenis" required placeholder="XPANDER CROSS AT" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 uppercase">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Bahan Bakar</label>
+            <select id="kendaraanBahanBakar" required class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300">
+              <option value="Bensin">Bensin</option>
+              <option value="Solar">Solar</option>
+              <option value="Electric">Electric</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Vendor</label>
+            <input type="text" id="kendaraanVendor" required placeholder="TAKARI" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 uppercase">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Bulan Pemberian</label>
+            <select id="kendaraanBulanPemberian" required class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300">
+              <option value="Januari">Januari</option>
+              <option value="Februari">Februari</option>
+              <option value="Maret">Maret</option>
+              <option value="April">April</option>
+              <option value="Mei">Mei</option>
+              <option value="Juni">Juni</option>
+              <option value="Juli">Juli</option>
+              <option value="Agustus">Agustus</option>
+              <option value="September">September</option>
+              <option value="Oktober">Oktober</option>
+              <option value="November">November</option>
+              <option value="Desember">Desember</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+           <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Th Pemberian</label>
+            <input type="number" id="kendaraanTahunPemberian" required placeholder="2026" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Habis Masa Ekonomis</label>
+            <input type="text" id="kendaraanHabisMasa" required placeholder="Januari 2029" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Kondisi Saat Ini</label>
+            <input type="text" id="kendaraanKondisiSaat" required placeholder="Agustus 2026" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Spesifikasi RAB</label>
+            <input type="text" id="kendaraanSpesifikasi" placeholder="Opsional" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Servis Terakhir</label>
+          <input type="date" id="kendaraanTglServis" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300">
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="window.AppModule.closeKendaraanModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl">Batal</button>
+          <button type="submit" class="px-4 py-2 bg-pln-blue hover:bg-pln-darkblue text-white text-xs font-bold rounded-xl shadow">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modalForm" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm d-none flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden border border-slate-100">
+      
+      <div class="p-4 bg-gradient-to-r from-pln-darkblue to-pln-blue text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm sm:text-base flex items-center gap-2" id="modalTxTitle">
+          <i class="fa-solid fa-file-pen"></i> Form Transaksi ALKER
+        </h3>
+        <button onclick="window.AppModule.closeModalForm()" class="text-white/80 hover:text-white text-lg">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="txForm" onsubmit="window.AppModule.handleTxSubmit(event)" class="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1">
+        <input type="hidden" id="formTxId">
+
+        <!-- Section 1: Metadata -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Transaksi</label>
+            <input type="date" id="formTanggal" required class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-pln-blue">
+          </div>
+
+         <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Pemberi / Penyerah</label>
+            <select id="formPemberi" required class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-pln-blue">
+              <option value="">-- Pilih Pemberi --</option>
+              <option value="Geris">Geris</option>
+              <option value="Muhammad Taufik">Muhammad Taufik</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Penerima / Pemakai</label>
+            <select id="formPenerima" required class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-pln-blue">
+              <option value="">-- Pilih Penerima --</option>
+              <option value="Hari Purnomo">Hari Purnomo</option>
+              <option value="Purwanto">Purwanto</option>
+              <option value="Puguh Herlambang">Puguh Herlambang</option>
+              <option value="Ismail Ibrahim">Ismail Ibrahim</option>
+              <option value="Agung.P">Agung.P</option>
+              <option value="Dwi Widiyasmoro">Dwi Widiyasmoro</option>
+              <option value="Ribut Sumanto">Ribut Sumanto</option>
+              <option value="Muhammad Taufik">Muhammad Taufik</option>
+              <option value="Hekso Putro.B.S">Hekso Putro.B.S</option>
+              <option value="Geris">Geris</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ULP (Unit Layanan Pelanggan)</label>
+            <select id="formULP" required class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-pln-blue">
+              <option value="">-- Pilih ULP --</option>
+              <option value="ULP Indrapura">ULP Indrapura</option>
+              <option value="ULP Ploso">ULP Ploso</option>
+              <option value="ULP Tandes">ULP Tandes</option>
+              <option value="ULP Perak">ULP Perak</option>
+              <option value="ULP Kenjeran">ULP Kenjeran</option>
+              <option value="ULP Embong Wungu">ULP Embong Wungu</option>
+              <option value="Har UP3">Har UP3</option>
+              <option value="Koarmada II">Koarmada II</option>
+              <option value="Kantor UP">Kantor UP</option>
+              <option value="Kantor UL">Kantor UL</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Transaksi</label>
+            <select id="formStatus" required class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-pln-blue">
+              <option value="Barang Keluar">Barang Keluar</option>
+              <option value="Barang Masuk">Barang Masuk</option>
+              <option value="Retur">Retur</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Manager Unit Layanan</label>
+            <select id="formMengetahui" required class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-pln-blue">
+              <option value="">-- Pilih Manager --</option>
+              <option value="Andi Tara Sapira Diandra">Andi Tara Sapira Diandra</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Section 2: Items Multi-row -->
+        <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/50 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-xs text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+              <i class="fa-solid fa-list-check text-pln-blue"></i> Daftar Alat Kerja (ALKER)
+            </h4>
+            <button type="button" onclick="window.AppModule.addTxItemRow()" class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-xs font-bold transition flex items-center gap-1">
+              <i class="fa-solid fa-plus"></i> Tambah Item
+            </button>
+          </div>
+
+          <div class="space-y-2" id="txItemsContainer">
+            <!-- Dynamic Item Rows -->
+          </div>
+        </div>
+
+        <!-- Section 3: Notes & Photo Upload -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Keterangan / Keperluan </label>
+            <textarea id="formCatatan" rows="3" placeholder="Contoh: Masa Ekonomis / Pemenuhan RAB" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-pln-blue"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Foto Bukti / Fisik Alat (Upload ke Google Drive)</label>
+            <input type="file" id="formFotoInput" accept="image/*" onchange="window.AppModule.previewFoto(event)" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-pln-blue hover:file:bg-blue-100">
+            <input type="hidden" id="formFotoLink">
+            <div id="fotoPreviewContainer" class="mt-2 d-none flex items-center gap-2">
+              <img id="fotoPreviewImg" src="" alt="Preview" class="h-20 rounded-lg border object-cover">
+              <a id="fotoDriveLink" href="#" target="_blank" class="text-xs text-pln-blue hover:underline d-none font-semibold"><i class="fa-solid fa-arrow-up-right-from-square"></i> Lihat Foto Drive</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/30 space-y-3">
+          <h4 class="font-bold text-xs text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-signature text-pln-blue"></i> Digital Signature (Tanda Tangan 3 Pihak)
+          </h4>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Signature Pemberi -->
+            <div class="bg-white p-3 rounded-xl border border-slate-200 text-center">
+              <p class="text-[11px] font-bold text-slate-700 mb-1">Tanda Tangan Pemberi</p>
+              <canvas id="canvasPemberi" class="border border-dashed border-slate-300 rounded-lg bg-slate-50 w-full h-24 touch-none cursor-crosshair"></canvas>
+              <button type="button" onclick="window.AppModule.clearCanvas('canvasPemberi')" class="mt-1.5 text-[10px] text-rose-500 hover:underline">Hapus Tanda Tangan</button>
+            </div>
+
+            <!-- Signature Penerima -->
+            <div class="bg-white p-3 rounded-xl border border-slate-200 text-center">
+              <p class="text-[11px] font-bold text-slate-700 mb-1">Tanda Tangan Penerima</p>
+              <canvas id="canvasPenerima" class="border border-dashed border-slate-300 rounded-lg bg-slate-50 w-full h-24 touch-none cursor-crosshair"></canvas>
+              <button type="button" onclick="window.AppModule.clearCanvas('canvasPenerima')" class="mt-1.5 text-[10px] text-rose-500 hover:underline">Hapus Tanda Tangan</button>
+            </div>
+
+            <!-- Signature Mengetahui -->
+            <div class="bg-white p-3 rounded-xl border border-slate-200 text-center">
+              <p class="text-[11px] font-bold text-slate-700 mb-1">Tanda Tangan Mengetahui</p>
+              <canvas id="canvasMengetahui" class="border border-dashed border-slate-300 rounded-lg bg-slate-50 w-full h-24 touch-none cursor-crosshair"></canvas>
+              <button type="button" onclick="window.AppModule.clearCanvas('canvasMengetahui')" class="mt-1.5 text-[10px] text-rose-500 hover:underline">Hapus Tanda Tangan</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
+          <button type="button" onclick="window.AppModule.closeModalForm()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition">Batal</button>
+          <button type="submit" id="btnSaveTx" class="px-5 py-2.5 bg-gradient-to-r from-pln-darkblue to-pln-blue text-white text-xs font-bold rounded-xl shadow-lg hover:opacity-95 transition flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+            <i class="fa-solid fa-floppy-disk"></i> <span>Simpan Transaksi ALKER</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modalPrint" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm d-none flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden border border-slate-100">
+      
+      <div class="p-4 bg-slate-900 text-white flex items-center justify-between no-print">
+        <h3 class="font-bold text-sm flex items-center gap-2">
+          <i class="fa-solid fa-print text-pln-yellow"></i> Pratinjau Tanda Terima Digital ALKER
+        </h3>
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()" class="px-3 py-1.5 bg-pln-blue hover:bg-pln-darkblue text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-print"></i> Cetak / PDF
+          </button>
+          <button onclick="window.AppModule.closeModalPrint()" class="text-white/80 hover:text-white text-lg">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Printable Area -->
+      <div class="p-6 overflow-y-auto flex-1 bg-white" id="printableArea">
+        <div class="border-2 border-slate-800 p-6 rounded-xl space-y-6">
+          
+          <!-- Header Tanda Terima -->
+          <div class="flex justify-between items-start border-b-2 border-slate-800 pb-4">
+            <div class="flex flex-col items-start gap-2">
+              <img src="https://lh3.googleusercontent.com/d/1o92a9flRSDr8epQA7UTkBl0GpftUXP9d" alt="Logo PLN" class="h-8 w-auto object-contain">
+              <div>
+                <h2 class="font-black text-base text-slate-900 uppercase tracking-wide leading-tight">UNIT LAYANAN SURABAYA UTARA</h2>
+                <p class="text-xs font-semibold text-slate-700 mt-0.5" id="printULPHeader">ULP TERPADU</p>
+                <p class="text-[10px] text-slate-500">Sistem Manajemen Alat Kerja</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="inline-block px-3 py-1 bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-800" id="printTxId">ID: ALK-2026-0001</span>
+              <p class="text-[11px] text-slate-600 mt-1" id="printTanggal">Tanggal: 2026-08-21</p>
+            </div>
+          </div>
+
+          <!-- Document Title -->
+          <div class="text-center py-2 bg-slate-50 rounded-xl border border-slate-200">
+            <h3 class="font-extrabold text-sm uppercase tracking-wider text-slate-800" id="printTitle">SURAT TANDA TERIMA ALAT KERJA (ALKER)</h3>
+            <span class="text-xs font-bold uppercase tracking-widest text-pln-darkblue" id="printStatusBadge">BARANG KELUAR</span>
+          </div>
+
+          <!-- Metadata -->
+          <div class="grid grid-cols-3 gap-4 text-xs border-b border-slate-200 pb-4">
+            <div>
+              <p class="text-slate-500 font-medium">Pemberi / Penyerah:</p>
+              <p class="font-bold text-slate-800" id="printPemberi">-</p>
+            </div>
+            <div>
+              <p class="text-slate-500 font-medium">Penerima / Pemakai:</p>
+              <p class="font-bold text-slate-800" id="printPenerima">-</p>
+            </div>
+            <div>
+              <p class="text-slate-500 font-medium">Mengetahui Manager Unit Layanan:</p>
+              <p class="font-bold text-slate-800" id="printMengetahui">-</p>
+            </div>
+          </div>
+
+          <!-- Table Items -->
+          <div>
+            <h4 class="text-xs font-bold uppercase text-slate-700 mb-2">Rincian Peralatan:</h4>
+            <table class="w-full text-left border-collapse border border-slate-300 text-xs">
+              <thead>
+                <tr class="bg-slate-100 border-b border-slate-300 font-semibold text-slate-700">
+                  <th class="p-2 border border-slate-300 w-10 text-center">No</th>
+                  <th class="p-2 border border-slate-300">Nama Alat Kerja</th>
+                  <th class="p-2 border border-slate-300 w-20 text-center">Jumlah</th>
+                  <th class="p-2 border border-slate-300 w-28 text-center">Kondisi</th>
+                  <th class="p-2 border border-slate-300">Catatan</th>
+                </tr>
+              </thead>
+              <tbody id="printItemsTable">
+                <!-- JS Inserted -->
+              </tbody>
+            </table>
+          </div>
+
+       <!-- Keterangan & Photo Link -->
+          <div class="text-xs text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-200">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="font-bold text-slate-800 mb-0.5">Catatan Work Order / Keperluan:</p>
+                <p id="printCatatan" class="italic text-slate-600">-</p>
+              </div>
+              <div id="printFotoWrapper" class="d-none">
+                <a id="printFotoLink" href="#" target="_blank" class="px-2.5 py-1 bg-blue-50 text-pln-blue border border-blue-200 rounded-md font-semibold text-[11px] flex items-center gap-1">
+                  <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Asli di Drive
+                </a>
+              </div>
+            </div>
+            
+            <!-- Tampilan Lampiran Foto Bukti -->
+            <div id="printFotoContainer" class="d-none mt-4 text-center border-t border-slate-200 pt-3">
+              <p class="text-[11px] font-bold text-slate-500 mb-2 uppercase tracking-wider">Lampiran Foto Fisik</p>
+              <img id="printFotoImg" src="" alt="Foto Lampiran" class="max-h-48 rounded-lg mx-auto border border-slate-300 object-contain shadow-sm">
+            </div>
+          </div>
+
+          <!-- 3 Signatures Display -->
+          <div class="grid grid-cols-3 gap-4 text-center pt-4 border-t border-slate-200">
+            <div>
+              <p class="text-[11px] font-semibold text-slate-600">Pemberi / Penyerah</p>
+              <div class="h-20 my-1 flex items-center justify-center border border-dashed border-slate-200 rounded-lg p-1 bg-slate-50/50">
+                <img id="printImgPemberi" src="" class="max-h-16 max-w-full object-contain d-none">
+                <span id="printNoPemberi" class="text-xs text-slate-400 italic">[Tanpa TTD]</span>
+              </div>
+              <p class="text-xs font-bold border-t border-slate-400 pt-1" id="printNamePemberi">-</p>
+            </div>
+
+            <div>
+              <p class="text-[11px] font-semibold text-slate-600">Penerima / Pemakai</p>
+              <div class="h-20 my-1 flex items-center justify-center border border-dashed border-slate-200 rounded-lg p-1 bg-slate-50/50">
+                <img id="printImgPenerima" src="" class="max-h-16 max-w-full object-contain d-none">
+                <span id="printNoPenerima" class="text-xs text-slate-400 italic">[Tanpa TTD]</span>
+              </div>
+              <p class="text-xs font-bold border-t border-slate-400 pt-1" id="printNamePenerima">-</p>
+            </div>
+
+            <div>
+              <p class="text-[11px] font-semibold text-slate-600">Mengetahui,</p>
+              <div class="h-20 my-1 flex items-center justify-center border border-dashed border-slate-200 rounded-lg p-1 bg-slate-50/50">
+                <img id="printImgMengetahui" src="" class="max-h-16 max-w-full object-contain d-none">
+                <span id="printNoMengetahui" class="text-xs text-slate-400 italic">[Tanpa TTD]</span>
+              </div>
+              <p class="text-xs font-bold border-t border-slate-400 pt-1" id="printNameMengetahui">-</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalMaster" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm d-none flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-100">
+      <div class="p-4 bg-gradient-to-r from-pln-darkblue to-pln-blue text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm flex items-center gap-2" id="modalMasterTitle">
+          <i class="fa-solid fa-database"></i> Master Catalog ALKER
+        </h3>
+        <button onclick="window.AppModule.closeMasterModal()" class="text-white/80 hover:text-white text-lg">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="masterForm" onsubmit="window.AppModule.handleMasterSubmit(event)" class="p-4 space-y-4">
+        <input type="hidden" id="masterId">
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Alat Kerja (ALKER)</label>
+          <input type="text" id="masterNama" required placeholder="Contoh: Helm Safety Class E 20kV" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-pln-blue">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Stok Master</label>
+            <input type="number" id="masterStok" min="0" required class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-pln-blue">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Masa Ekonomis (Thn)</label>
+            <input type="number" id="masterMasaEkonomis" min="1" max="30" required class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-pln-blue">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Pengadaan Initial</label>
+          <input type="date" id="masterTglPengadaan" required class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-pln-blue">
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="window.AppModule.closeMasterModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl">Batal</button>
+          <button type="submit" class="px-4 py-2 bg-pln-blue hover:bg-pln-darkblue text-white text-xs font-bold rounded-xl shadow">Simpan Master</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var Auth = {
+        key: 'sim_alker_token',
+        userKey: 'sim_alker_user',
+        getToken: function() { return localStorage.getItem(this.key) || ''; },
+        setToken: function(t, u) { 
+          localStorage.setItem(this.key, t); 
+          localStorage.setItem(this.userKey, JSON.stringify(u));
+        },
+        getUser: function() {
+          try { return JSON.parse(localStorage.getItem(this.userKey)); } catch(e) { return null; }
+        },
+        clear: function() { 
+          localStorage.removeItem(this.key); 
+          localStorage.removeItem(this.userKey); 
+        }
+      };
+
+      function escapeHTML(str) {
+        if (!str) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function gasRun(funcName) {
+        var args = Array.prototype.slice.call(arguments, 1);
+        return new Promise(function(resolve, reject) {
+          if (typeof google === 'undefined' || !google.script || !google.script.run) {
+            return reject(new Error('Google Apps Script environment not detected!'));
+          }
+          var runner = google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(reject);
+          runner[funcName].apply(runner, args);
+        });
+      }
+
+      function showFullLoading(text) {
+        document.getElementById('loadingText').innerText = text || 'Memproses...';
+        document.getElementById('fullLoadingOverlay').classList.remove('d-none');
+      }
+
+      function hideFullLoading() {
+        document.getElementById('fullLoadingOverlay').classList.add('d-none');
+      }
+
+      function handleSessionExpired(res) {
+        if (res && res.sessionExpired) {
+          Auth.clear();
+          Swal.fire({
+            icon: 'warning',
+            title: 'Sesi Berakhir',
+            text: 'Sesi Anda telah berakhir. Silakan login kembali.',
+            confirmButtonText: 'Login'
+          }).then(function() {
+            checkLoginState();
+          });
+          return true;
+        }
+        return false;
+      }
+
+     var currentUser = null;
+      var masterAlkerList = [];
+      var transactionList = [];
+      var returLogsList = [];
+      var kendaraanList = [];
+      var canvasDrawers = {};
+      var currentUploadedFotoBase64 = '';
+
+      function initCanvasSignatures() {
+        ['canvasPemberi', 'canvasPenerima', 'canvasMengetahui'].forEach(function(canvasId) {
+          var canvas = document.getElementById(canvasId);
+          if (!canvas) return;
+          var ctx = canvas.getContext('2d');
+          
+          canvas.width = canvas.offsetWidth || 250;
+          canvas.height = canvas.offsetHeight || 100;
+          ctx.strokeStyle = '#005082';
+          ctx.lineWidth = 2.5;
+          ctx.lineCap = 'round';
+
+          var drawing = false;
+
+          function getPos(e) {
+            var rect = canvas.getBoundingClientRect();
+            var clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            var clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: clientX - rect.left, y: clientY - rect.top };
+          }
+
+          function startDraw(e) {
+            drawing = true;
+            var pos = getPos(e);
+            ctx.beginPath();
+            ctx.moveTo(pos.x, pos.y);
+          }
+
+          function draw(e) {
+            if (!drawing) return;
+            e.preventDefault();
+            var pos = getPos(e);
+            ctx.lineTo(pos.x, pos.y);
+            ctx.stroke();
+          }
+
+          function stopDraw() { drawing = false; }
+
+          canvas.addEventListener('mousedown', startDraw);
+          canvas.addEventListener('mousemove', draw);
+          canvas.addEventListener('mouseup', stopDraw);
+          canvas.addEventListener('mouseleave', stopDraw);
+
+          canvas.addEventListener('touchstart', startDraw, { passive: false });
+          canvas.addEventListener('touchmove', draw, { passive: false });
+          canvas.addEventListener('touchend', stopDraw);
+
+          canvasDrawers[canvasId] = { canvas: canvas, ctx: ctx };
+        });
+      }
+
+      function clearCanvas(canvasId) {
+        if (canvasDrawers[canvasId]) {
+          var drawer = canvasDrawers[canvasId];
+          drawer.ctx.clearRect(0, 0, drawer.canvas.width, drawer.canvas.height);
+        }
+      }
+
+      function getCanvasData(canvasId) {
+        if (!canvasDrawers[canvasId]) return '';
+        var drawer = canvasDrawers[canvasId];
+        var pixelBuffer = new Uint32Array(drawer.ctx.getImageData(0, 0, drawer.canvas.width, drawer.canvas.height).data.buffer);
+        var isBlank = !pixelBuffer.some(function(color) { return color !== 0; });
+        return isBlank ? '' : drawer.canvas.toDataURL('image/png');
+      }
+
+      function checkLoginState() {
+        var token = Auth.getToken();
+        var u = Auth.getUser();
+        if (token && u) {
+          currentUser = u;
+          document.getElementById('loginSection').classList.add('d-none');
+          document.getElementById('appSection').classList.remove('d-none');
+
+          document.getElementById('userFullName').innerText = escapeHTML(currentUser.fullname || currentUser.username);
+          document.getElementById('userRoleBadge').innerText = escapeHTML(currentUser.role);
+          document.getElementById('userAvatar').innerText = (currentUser.fullname || currentUser.username).charAt(0).toUpperCase();
+          document.getElementById('sidebarUlpText').innerText = escapeHTML(currentUser.ulp || 'PLN ULP TERPADU');
+
+          if (currentUser.role !== 'Admin') {
+            document.querySelectorAll('.admin-only').forEach(function(el) { el.classList.add('d-none'); });
+          } else {
+            document.querySelectorAll('.admin-only').forEach(function(el) { el.classList.remove('d-none'); });
+          }
+
+          refreshAllData();
+          setTimeout(initCanvasSignatures, 300);
+        } else {
+          document.getElementById('loginSection').classList.remove('d-none');
+          document.getElementById('appSection').classList.add('d-none');
+        }
+      }
+
+      function handleLogin(e) {
+        e.preventDefault();
+        var u = document.getElementById('loginUsername').value.trim();
+        var p = document.getElementById('loginPassword').value.trim();
+
+        showFullLoading('Memverifikasi Login...');
+        gasRun('loginUser', u, p)
+          .then(function(res) {
+            hideFullLoading();
+            if (res.success) {
+              Auth.setToken(res.token, res.user);
+              checkLoginState();
+            } else {
+              document.getElementById('loginAlertText').innerText = escapeHTML(res.message);
+              document.getElementById('loginAlert').classList.remove('d-none');
+            }
+          })
+          .catch(function(err) {
+            hideFullLoading();
+            Swal.fire('Error Login', err.message || 'Gagal menghubungi server.', 'error');
+          });
+      }
+
+      function logout() {
+        showFullLoading('Keluar dari aplikasi...');
+        var token = Auth.getToken();
+        gasRun('destroySession', token)
+          .finally(function() {
+            hideFullLoading();
+            Auth.clear();
+            currentUser = null;
+            checkLoginState();
+          });
+      }
+
+      function toggleMobileSidebar() {
+        document.getElementById('sidebar').classList.toggle('-translate-x-full');
+      }
+
+      function showPage(pageId) {
+        document.querySelectorAll('.app-page').forEach(function(p) { p.classList.add('d-none'); });
+        document.querySelectorAll('.nav-item').forEach(function(n) {
+          n.classList.remove('bg-slate-800', 'text-white');
+          n.classList.add('text-slate-300');
+        });
+
+        var targetPage = document.getElementById('page-' + pageId);
+        if (targetPage) targetPage.classList.remove('d-none');
+
+        var targetNav = document.getElementById('nav-' + pageId);
+        if (targetNav) targetNav.classList.add('bg-slate-800', 'text-white');
+
+        var titles = {
+          dashboard: 'Dashboard Overview',
+          transaksi: 'Daftar Transaksi Serah Terima ALKER',
+          logRetur: 'Log & Riwayat Transaksi Retur',
+          stok: 'Monitoring Stok Alat Kerja Realtime',
+          expired: 'Masa Ekonomis & Status Kelayakan ALKER',
+          master: 'Master Data Catalog ALKER',
+          kendaraan: 'Database Kendaraan Operasional'
+        };
+        document.getElementById('currentPageTitle').innerText = titles[pageId] || 'SIM-ALKER PLN';
+      }
+
+      function refreshAllData() {
+        var token = Auth.getToken();
+        showFullLoading('Sinkronisasi Data Backend...');
+
+        Promise.all([
+          gasRun('getMasterData', token),
+          gasRun('getTransactions', token),
+          gasRun('getReturLogs', token),
+          gasRun('getKendaraanData', token)
+        ]).then(function(results) {
+          hideFullLoading();
+          if (handleSessionExpired(results[0]) || handleSessionExpired(results[1]) || handleSessionExpired(results[2]) || handleSessionExpired(results[3])) return;
+
+          if (results[0].success) masterAlkerList = results[0].data || [];
+          if (results[1].success) transactionList = results[1].data || [];
+          if (results[2].success) returLogsList = results[2].data || [];
+          if (results[3].success) kendaraanList = results[3].data || [];
+
+          try { renderDashTable(); } catch(e) { console.error('Dash Error:', e); }
+          try { renderTxTable(); } catch(e) { console.error('Tx Error:', e); }
+          try { renderReturTable(); } catch(e) { console.error('Retur Error:', e); }
+          try { renderStokGrid(); } catch(e) { console.error('Stok Error:', e); }
+          try { renderExpiredTable(); } catch(e) { console.error('Expired Error:', e); }
+          try { renderMasterTable(); } catch(e) { console.error('Master Error:', e); }
+          try { renderKendaraanTable(); } catch(e) { console.error('Kendaraan Error:', e); }
+        }).catch(function(err) {
+
+          renderDashTable();
+          renderTxTable();
+          renderReturTable();
+          renderStokGrid();
+          renderExpiredTable();
+          renderMasterTable();
+        }).catch(function(err) {
+          hideFullLoading();
+          Swal.fire('Gagal Muat Data', err.message || 'Terjadi kesalahan server.', 'error');
+        });
+      }
+
+      function renderDashTable() {
+        var tbody = document.getElementById('dashTableBody');
+        tbody.innerHTML = '';
+
+        var keluar = 0, masuk = 0;
+        transactionList.forEach(function(t) {
+          if (t.status === 'Barang Keluar') keluar++;
+          if (t.status === 'Barang Masuk') masuk++;
+        });
+
+        document.getElementById('dashTotalTx').innerText = transactionList.length;
+        document.getElementById('dashKeluarTx').innerText = keluar;
+        document.getElementById('dashMasukTx').innerText = masuk;
+
+        var recent = transactionList.slice(0, 5);
+        if (recent.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-400">Belum ada transaksi.</td></tr>';
+          return;
+        }
+
+        recent.forEach(function(t) {
+          var badgeColor = t.status === 'Barang Keluar' ? 'bg-amber-100 text-amber-700' :
+                             t.status === 'Barang Masuk' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700';
+
+          tbody.innerHTML += `
+            <tr class="hover:bg-slate-50">
+              <td class="p-3 font-bold text-pln-darkblue">${escapeHTML(t.id)}</td>
+              <td class="p-3 text-slate-600">${escapeHTML(t.tanggal)}</td>
+              <td class="p-3 font-medium text-slate-800">${escapeHTML(t.pemberi)}</td>
+              <td class="p-3 font-medium text-slate-800">${escapeHTML(t.penerima)}</td>
+              <td class="p-3 text-slate-500">${escapeHTML(t.ulp)}</td>
+              <td class="p-3"><span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${badgeColor}">${escapeHTML(t.status)}</span></td>
+              <td class="p-3 text-center space-x-1">
+                <button onclick="window.AppModule.openPrintModal('${escapeHTML(t.id)}')" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold" title="Cetak Bukti">
+                  <i class="fa-solid fa-print"></i>
+                </button>
+                <button onclick="window.AppModule.openModalForm('Barang Keluar', '${escapeHTML(t.id)}')" class="px-2 py-1 bg-blue-50 hover:bg-blue-100 text-pln-blue rounded-lg text-xs font-semibold" title="Edit Transaksi">
+                  <i class="fa-solid fa-pen-to-square"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        });
+      }
+
+      function renderTxTable() {
+        var tbody = document.getElementById('txMainTableBody');
+        var search = (document.getElementById('txSearchInput').value || '').toLowerCase();
+        var status = document.getElementById('txFilterStatus').value;
+        var start = document.getElementById('txFilterStartDate').value;
+        var end = document.getElementById('txFilterEndDate').value;
+
+        tbody.innerHTML = '';
+
+        var filtered = transactionList.filter(function(t) {
+          var matchSearch = t.id.toLowerCase().includes(search) ||
+                              t.pemberi.toLowerCase().includes(search) ||
+                              t.penerima.toLowerCase().includes(search) ||
+                              t.ulp.toLowerCase().includes(search);
+          var matchStatus = !status || t.status === status;
+          var matchStart = !start || t.tanggal >= start;
+          var matchEnd = !end || t.tanggal <= end;
+
+          return matchSearch && matchStatus && matchStart && matchEnd;
+        });
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-slate-400">Data transaksi tidak ditemukan.</td></tr>';
+          return;
+        }
+
+        filtered.forEach(function(t) {
+          var itemsSummary = (t.items || []).map(function(i) { return i.alkerNama + ' (' + i.qty + ')'; }).join(', ');
+          var badgeColor = t.status === 'Barang Keluar' ? 'bg-amber-100 text-amber-700' :
+                             t.status === 'Barang Masuk' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700';
+
+          tbody.innerHTML += `
+            <tr class="hover:bg-slate-50">
+              <td class="p-3 font-bold text-pln-darkblue">${escapeHTML(t.id)}</td>
+              <td class="p-3 text-slate-600">${escapeHTML(t.tanggal)}</td>
+              <td class="p-3 font-medium text-slate-800">${escapeHTML(t.pemberi)}</td>
+              <td class="p-3 font-medium text-slate-800">${escapeHTML(t.penerima)}</td>
+              <td class="p-3 text-slate-500">${escapeHTML(t.ulp)}</td>
+              <td class="p-3 text-slate-600 max-w-xs truncate">${escapeHTML(itemsSummary) || '-'}</td>
+              <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeColor}">${escapeHTML(t.status)}</span></td>
+              <td class="p-3 text-center space-x-1">
+                <button onclick="window.AppModule.openPrintModal('${escapeHTML(t.id)}')" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold" title="Cetak / Bukti TTD">
+                  <i class="fa-solid fa-file-lines"></i>
+                </button>
+                <button onclick="window.AppModule.openModalForm('Barang Keluar', '${escapeHTML(t.id)}')" class="px-2 py-1 bg-blue-50 hover:bg-blue-100 text-pln-blue rounded-lg text-xs font-semibold" title="Edit Transaksi">
+                  <i class="fa-solid fa-pen-to-square"></i>
+                </button>
+                <button onclick="window.AppModule.deleteTx('${escapeHTML(t.id)}')" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-xs font-semibold admin-only" title="Hapus Transaksi">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        });
+      }
+
+      function resetTxFilters() {
+        document.getElementById('txSearchInput').value = '';
+        document.getElementById('txFilterStatus').value = '';
+        document.getElementById('txFilterStartDate').value = '';
+        document.getElementById('txFilterEndDate').value = '';
+        renderTxTable();
+      }
+
+      function renderReturTable() {
+        var tbody = document.getElementById('returTableBody');
+        tbody.innerHTML = '';
+
+        if (returLogsList.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-slate-400">Belum ada histori log retur.</td></tr>';
+          return;
+        }
+
+        returLogsList.forEach(function(r) {
+          var itemsDetail = (r.items || []).map(function(i) {
+            return '<span class="font-semibold text-slate-800">' + escapeHTML(i.alkerNama) + '</span> <span class="px-1.5 py-0.5 rounded bg-blue-50 text-pln-blue font-bold text-[10px]">' + i.qty + ' Qty</span> <span class="text-slate-500 text-[10px]">(' + escapeHTML(i.kondisi || 'Baik') + ')</span>';
+          }).join('<br>');
+
+          tbody.innerHTML += `
+            <tr class="hover:bg-slate-50">
+              <td class="p-3 font-bold text-blue-600">${escapeHTML(r.idRetur || r.id)}</td>
+              <td class="p-3 text-slate-600">${escapeHTML(r.idTx || r.id)}</td>
+              <td class="p-3 text-slate-600">${escapeHTML(r.tanggal)}</td>
+              <td class="p-3 font-medium text-slate-800">${escapeHTML(r.pemberi)}</td>
+              <td class="p-3 font-medium text-slate-800">${escapeHTML(r.penerima)}</td>
+              <td class="p-3 text-slate-500">${escapeHTML(r.ulp)}</td>
+              <td class="p-3 text-slate-700">${itemsDetail || '-'}</td>
+              <td class="p-3 text-slate-500 italic">${escapeHTML(r.catatan) || '-'}</td>
+            </tr>
+          `;
+        });
+      }
+
+      function renderStokGrid() {
+        var grid = document.getElementById('stokCardsGrid');
+        grid.innerHTML = '';
+
+        masterAlkerList.forEach(function(m) {
+          var keluar = 0, masuk = 0;
+          transactionList.forEach(function(t) {
+            (t.items || []).forEach(function(i) {
+              if (i.alkerId === m.id || i.alkerNama === m.nama) {
+                var qty = Number(i.qty) || 0;
+                if (t.status === 'Barang Keluar') keluar += qty;
+                if (t.status === 'Barang Masuk') masuk += qty;
+                if (t.status === 'Retur');
+              }
+            });
+          });
+
+          var currentStok = m.stokMaster + masuk - keluar;
+
+          grid.innerHTML += `
+            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 hover:border-pln-blue transition space-y-3">
+              <div class="flex items-start justify-between">
+                <div>
+                  <span class="text-[10px] font-bold text-pln-blue bg-blue-50 px-2 py-0.5 rounded border border-blue-200">${escapeHTML(m.id)}</span>
+                  <h4 class="font-bold text-slate-800 text-sm mt-1">${escapeHTML(m.nama)}</h4>
+                </div>
+                <span class="text-xl font-black text-slate-800 bg-white px-3 py-1 rounded-xl border border-slate-200">${currentStok}</span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-1 text-[11px] pt-2 border-t border-slate-200/60 text-slate-600">
+                <div>
+                  <span class="block text-[9px] text-slate-400">Master Initial:</span>
+                  <span class="font-bold">${m.stokMaster}</span>
+                </div>
+                <div>
+                  <span class="block text-[9px] text-emerald-600">Total Masuk:</span>
+                  <span class="font-bold text-emerald-600">+${masuk}</span>
+                </div>
+                <div>
+                  <span class="block text-[9px] text-amber-600">Total Keluar:</span>
+                  <span class="font-bold text-amber-600">-${keluar}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        });
+      }
+
+      function renderExpiredTable() {
+        var tbody = document.getElementById('expiredTableBody');
+        tbody.innerHTML = '';
+        var warningCount = 0;
+        var today = new Date();
+
+        var searchInput = document.getElementById('expiredSearchInput');
+        var query = searchInput ? searchInput.value.toLowerCase().trim() : '';
+
+        var filteredMaster = masterAlkerList.filter(function(m) {
+          return m.id.toLowerCase().includes(query) || m.nama.toLowerCase().includes(query);
+        });
+
+        if (filteredMaster.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-slate-400">Data ALKER tidak ditemukan.</td></tr>';
+          document.getElementById('dashExpiredCount').innerText = 0;
+          return;
+        }
+
+        filteredMaster.forEach(function(m) {
+          var tglPengadaan = new Date(m.tglPengadaan);
+          var tglExpired = new Date(tglPengadaan);
+          tglExpired.setFullYear(tglExpired.getFullYear() + Number(m.masaEkonomis));
+
+          var diffMonths = Math.floor((tglExpired - today) / (1000 * 60 * 60 * 24 * 30));
+
+          var statusBadge = '';
+          if (diffMonths <= 0) {
+            statusBadge = '<span class="px-3 py-1.5 rounded-md bg-rose-100 text-rose-700 font-bold text-[11px] whitespace-nowrap uppercase tracking-wide"><i class="fa-solid fa-triangle-exclamation mr-1"></i> EXPIRED</span>';
+            warningCount++;
+          } else if (diffMonths <= 6) {
+            statusBadge = '<span class="px-3 py-1.5 rounded-md bg-amber-100 text-amber-700 font-bold text-[11px] whitespace-nowrap uppercase tracking-wide"><i class="fa-solid fa-triangle-exclamation mr-1"></i> WARNING (Sisa ' + diffMonths + ' Bln)</span>';
+            warningCount++;
+          } else {
+            statusBadge = '<span class="px-3 py-1.5 rounded-md bg-emerald-100 text-emerald-700 font-bold text-[11px] whitespace-nowrap uppercase tracking-wide"><i class="fa-solid fa-circle-check mr-1"></i> SANGAT LAYAK (Sisa ' + diffMonths + ' Bln)</span>';
+          }
+          var expStr = tglExpired.toISOString().split('T')[0];
+
+          var keluar = 0, masuk = 0;
+          transactionList.forEach(function(t) {
+            (t.items || []).forEach(function(i) {
+              if (i.alkerId === m.id || i.alkerNama === m.nama) {
+                var qty = Number(i.qty) || 0;
+                if (t.status === 'Barang Keluar') keluar += qty;
+                if (t.status === 'Barang Masuk') masuk += qty;
+              }
+            });
+          });
+          var currentStok = m.stokMaster + masuk - keluar;
+          
+          var stokColor = currentStok > 0 ? 'bg-gradient-to-tr from-pln-blue to-cyan-400 text-white shadow-md shadow-blue-500/30' : 
+                          currentStok === 0 ? 'bg-gradient-to-tr from-amber-400 to-amber-500 text-white shadow-md shadow-amber-500/30' : 
+                          'bg-gradient-to-tr from-rose-500 to-rose-600 text-white shadow-md shadow-rose-500/30';
+
+          var masterColor = m.stokMaster > 0 ? 'bg-gradient-to-tr from-slate-600 to-slate-400 text-white shadow-md shadow-slate-500/30' : 
+                            'bg-gradient-to-tr from-rose-500 to-rose-600 text-white shadow-md shadow-rose-500/30';
+
+          tbody.innerHTML += `
+            <tr class="hover:bg-slate-50">
+              <td class="p-3 font-bold text-slate-700">${escapeHTML(m.id)}</td>
+              <td class="p-3 font-semibold text-slate-800">${escapeHTML(m.nama)}</td>
+              <td class="p-3 bg-slate-100/50"><span class="inline-flex items-center justify-center min-w-[2.5rem] px-2 py-1 rounded-lg text-sm font-black tracking-wide ${masterColor}">${m.stokMaster}</span></td>
+              <td class="p-3 bg-blue-50/20"><span class="inline-flex items-center justify-center min-w-[2.5rem] px-2 py-1 rounded-lg text-sm font-black tracking-wide ${stokColor}">${currentStok}</span></td>
+              <td class="p-3 text-slate-600">${escapeHTML(m.tglPengadaan)}</td>
+              <td class="p-3 text-slate-600">${m.masaEkonomis} Tahun</td>
+              <td class="p-3 font-bold text-slate-800">${expStr}</td>
+              <td class="p-3">${statusBadge}</td>
+            </tr>
+          `;
+        });
+
+        document.getElementById('dashExpiredCount').innerText = warningCount;
+      }
+
+      function renderMasterTable() {
+        var tbody = document.getElementById('masterTableBody');
+        tbody.innerHTML = '';
+
+        var searchInput = document.getElementById('masterSearchInput');
+        var query = searchInput ? searchInput.value.toLowerCase().trim() : '';
+
+        var filteredMaster = masterAlkerList.filter(function(m) {
+          return m.id.toLowerCase().includes(query) || m.nama.toLowerCase().includes(query);
+        });
+
+        if (filteredMaster.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-400">Data Master ALKER tidak ditemukan.</td></tr>';
+          return;
+        }
+
+        filteredMaster.forEach(function(m) {
+          var keluar = 0, masuk = 0;
+          transactionList.forEach(function(t) {
+            (t.items || []).forEach(function(i) {
+              if (i.alkerId === m.id || i.alkerNama === m.nama) {
+                var qty = Number(i.qty) || 0;
+                if (t.status === 'Barang Keluar') keluar += qty;
+                if (t.status === 'Barang Masuk') masuk += qty;
+              }
+            });
+          });
+          var currentStok = m.stokMaster + masuk - keluar;
+
+          var stokColor = currentStok > 0 ? 'bg-gradient-to-tr from-pln-blue to-cyan-400 text-white shadow-md shadow-blue-500/30' : 
+                          currentStok === 0 ? 'bg-gradient-to-tr from-amber-400 to-amber-500 text-white shadow-md shadow-amber-500/30' : 
+                          'bg-gradient-to-tr from-rose-500 to-rose-600 text-white shadow-md shadow-rose-500/30';
+
+          var masterColor = m.stokMaster > 0 ? 'bg-gradient-to-tr from-slate-600 to-slate-400 text-white shadow-md shadow-slate-500/30' : 
+                            'bg-gradient-to-tr from-rose-500 to-rose-600 text-white shadow-md shadow-rose-500/30';
+
+          tbody.innerHTML += `
+            <tr class="hover:bg-slate-50">
+              <td class="p-3 font-bold text-pln-darkblue">${escapeHTML(m.id)}</td>
+              <td class="p-3 font-semibold text-slate-800">${escapeHTML(m.nama)}</td>
+              <td class="p-3 bg-slate-100/50"><span class="inline-flex items-center justify-center min-w-[2.5rem] px-2 py-1 rounded-lg text-sm font-black tracking-wide ${masterColor}">${m.stokMaster}</span></td>
+              <td class="p-3 bg-blue-50/20"><span class="inline-flex items-center justify-center min-w-[2.5rem] px-2 py-1 rounded-lg text-sm font-black tracking-wide ${stokColor}">${currentStok}</span></td>
+              <td class="p-3 text-slate-600">${m.masaEkonomis} Tahun</td>
+              <td class="p-3 text-slate-600">${escapeHTML(m.tglPengadaan)}</td>
+              <td class="p-3 text-center space-x-1">
+                <button onclick="window.AppModule.editMasterItem('${escapeHTML(m.id)}')" class="px-2 py-1 bg-blue-50 text-pln-blue hover:bg-blue-100 rounded-lg font-semibold"><i class="fa-solid fa-pen-to-square"></i></button>
+                <button onclick="window.AppModule.deleteMasterItem('${escapeHTML(m.id)}')" class="px-2 py-1 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg font-semibold"><i class="fa-solid fa-trash"></i></button>
+              </td>
+            </tr>
+          `;
+        });
+      }
+
+      function openMasterModal(item) {
+        document.getElementById('modalMaster').classList.remove('d-none');
+        if (item) {
+          document.getElementById('modalMasterTitle').innerText = 'Edit Master ALKER';
+          document.getElementById('masterId').value = item.id;
+          document.getElementById('masterNama').value = item.nama;
+          document.getElementById('masterStok').value = item.stokMaster;
+          document.getElementById('masterMasaEkonomis').value = item.masaEkonomis;
+          document.getElementById('masterTglPengadaan').value = item.tglPengadaan;
+        } else {
+          document.getElementById('modalMasterTitle').innerText = 'Tambah Master ALKER Baru';
+          document.getElementById('masterForm').reset();
+          document.getElementById('masterId').value = '';
+          document.getElementById('masterTglPengadaan').value = new Date().toISOString().split('T')[0];
+        }
+      }
+
+      function closeMasterModal() {
+        document.getElementById('modalMaster').classList.add('d-none');
+      }
+
+      function editMasterItem(id) {
+        var item = masterAlkerList.find(function(m) { return m.id === id; });
+        if (item) openMasterModal(item);
+      }
+
+      function deleteMasterItem(id) {
+        Swal.fire({
+          title: 'Hapus Master ALKER?',
+          text: 'Data yang dihapus tidak dapat dikembalikan!',
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: '#e11d48',
+          confirmButtonText: 'Ya, Hapus'
+        }).then(function(res) {
+          if (res.isConfirmed) {
+            showFullLoading('Mengahapus Master ALKER...');
+            gasRun('deleteMasterData', Auth.getToken(), id)
+              .then(function(res) {
+                hideFullLoading();
+                if (handleSessionExpired(res)) return;
+                if (res.success) {
+                  Swal.fire('Berhasil', 'Master ALKER terhapus!', 'success');
+                  refreshAllData();
+                } else {
+                  Swal.fire('Gagal', res.message, 'error');
+                }
+              }).catch(function(err) {
+                hideFullLoading();
+                Swal.fire('Error', err.message, 'error');
+              });
+          }
+        });
+      }
+
+      function handleMasterSubmit(e) {
+        e.preventDefault();
+        var id = document.getElementById('masterId').value;
+        var itemData = {
+          id: id,
+          nama: document.getElementById('masterNama').value.trim(),
+          stokMaster: Number(document.getElementById('masterStok').value),
+          masaEkonomis: Number(document.getElementById('masterMasaEkonomis').value),
+          tglPengadaan: document.getElementById('masterTglPengadaan').value
+        };
+
+        showFullLoading('Menyimpan Master ALKER...');
+        gasRun('saveMasterData', Auth.getToken(), itemData)
+          .then(function(res) {
+            hideFullLoading();
+            if (handleSessionExpired(res)) return;
+            if (res.success) {
+              closeMasterModal();
+              Swal.fire('Berhasil', 'Master ALKER berhasil disimpan!', 'success');
+              refreshAllData();
+            } else {
+              Swal.fire('Gagal', res.message, 'error');
+            }
+          }).catch(function(err) {
+            hideFullLoading();
+            Swal.fire('Error', err.message, 'error');
+          });
+      }
+
+      function openModalForm(defaultStatus, editTxId) {
+        document.getElementById('modalForm').classList.remove('d-none');
+        document.getElementById('txForm').reset();
+        document.getElementById('txItemsContainer').innerHTML = '';
+        currentUploadedFotoBase64 = '';
+        document.getElementById('formFotoLink').value = '';
+        document.getElementById('fotoPreviewContainer').classList.add('d-none');
+        document.getElementById('fotoDriveLink').classList.add('d-none');
+
+        clearCanvas('canvasPemberi');
+        clearCanvas('canvasPenerima');
+        clearCanvas('canvasMengetahui');
+
+        if (editTxId) {
+          // Edit Transaksi Mode
+          var tx = transactionList.find(function(t) { return t.id === editTxId; });
+          if (tx) {
+            document.getElementById('modalTxTitle').innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Edit Transaksi ALKER (' + escapeHTML(tx.id) + ')';
+            document.getElementById('formTxId').value = tx.id;
+            document.getElementById('formTanggal').value = tx.tanggal;
+            document.getElementById('formPemberi').value = tx.pemberi;
+            document.getElementById('formPenerima').value = tx.penerima;
+            document.getElementById('formULP').value = tx.ulp;
+            document.getElementById('formStatus').value = tx.status;
+            document.getElementById('formMengetahui').value = tx.mengetahui || '';
+            document.getElementById('formCatatan').value = tx.catatan || '';
+            document.getElementById('formFotoLink').value = tx.fotoLink || '';
+
+         if (tx.fotoLink) {
+              document.getElementById('fotoPreviewImg').src = tx.fotoLink;
+              document.getElementById('fotoDriveLink').href = tx.fotoLink;
+              document.getElementById('fotoDriveLink').classList.remove('d-none');
+              document.getElementById('fotoPreviewContainer').classList.remove('d-none');
+            }
+
+            // Render Preview Tanda Tangan Digital saat Edit
+            ['Pemberi', 'Penerima', 'Mengetahui'].forEach(function(role) {
+              var sigKey = 'sig' + role + 'Link';
+              var canvas = document.getElementById('canvas' + role);
+              if (canvas) {
+                var ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                if (tx[sigKey]) {
+                  var img = new Image();
+                  img.crossOrigin = "Anonymous";
+                  img.onload = function() {
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                  };
+                  img.src = tx[sigKey];
+                }
+              }
+            });
+
+            // Populate Items
+            if (tx.items && tx.items.length > 0) {
+              tx.items.forEach(function(item) {
+                addTxItemRow(item);
+              });
+            } else {
+              addTxItemRow();
+            }
+          }
+        } else {
+          // Transaksi Baru Mode
+          document.getElementById('modalTxTitle').innerHTML = '<i class="fa-solid fa-file-pen"></i> Form Transaksi Baru ALKER';
+          document.getElementById('formTxId').value = '';
+          document.getElementById('formTanggal').value = new Date().toISOString().split('T')[0];
+          document.getElementById('formStatus').value = defaultStatus || 'Barang Keluar';
+
+          if (currentUser) {
+            document.getElementById('formPemberi').value = currentUser.fullname || currentUser.username;
+            document.getElementById('formULP').value = currentUser.ulp || 'ULP Indrapura';
+          }
+          addTxItemRow();
+        }
+      }
+
+      function closeModalForm() {
+        document.getElementById('modalForm').classList.add('d-none');
+      }
+
+      function addTxItemRow(existingItem) {
+        var container = document.getElementById('txItemsContainer');
+        var rowId = 'row-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4);
+
+        var options = masterAlkerList.map(function(m) {
+          var selected = existingItem && (existingItem.alkerId === m.id || existingItem.alkerNama === m.nama) ? 'selected' : '';
+          return '<option value="' + escapeHTML(m.id) + '" data-nama="' + escapeHTML(m.nama) + '" ' + selected + '>' + escapeHTML(m.nama) + ' (' + escapeHTML(m.id) + ')</option>';
+        }).join('');
+
+        var rowHtml = `
+          <div id="${rowId}" class="grid grid-cols-12 gap-2 items-center bg-white p-2.5 rounded-xl border border-slate-200">
+            <div class="col-span-5">
+              <select required class="item-alker-select w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 focus:ring-1 focus:ring-pln-blue">
+                <option value="">-- Pilih ALKER --</option>
+                ${options}
+              </select>
+            </div>
+            <div class="col-span-2">
+              <input type="number" min="1" value="${existingItem ? existingItem.qty : 1}" required placeholder="Qty" class="item-qty w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 text-center">
+            </div>
+            <div class="col-span-2">
+              <select class="item-kondisi w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300">
+                <option value="Baik" ${existingItem && existingItem.kondisi === 'Baik' ? 'selected' : ''}>Baik</option>
+                <option value="Rusak Ringan" ${existingItem && existingItem.kondisi === 'Rusak Ringan' ? 'selected' : ''}>Rusak Ringan</option>
+                <option value="Rusak Berat" ${existingItem && existingItem.kondisi === 'Rusak Berat' ? 'selected' : ''}>Rusak Berat</option>
+              </select>
+            </div>
+            <div class="col-span-2">
+              <input type="text" value="${existingItem ? escapeHTML(existingItem.note || '') : ''}" placeholder="Catatan" class="item-note w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300">
+            </div>
+            <div class="col-span-1 text-center">
+              <button type="button" onclick="if(window.jQuery){ jQuery('#${rowId} .item-alker-select').select2('destroy'); } document.getElementById('${rowId}').remove()" class="text-rose-500 hover:text-rose-700 font-bold text-sm" title="Hapus Item">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        `;
+        container.insertAdjacentHTML('beforeend', rowHtml);
+
+        // Inisialisasi Select2 pada dropdown ALKER yang baru ditambahkan
+        if (typeof jQuery !== 'undefined' && typeof jQuery.fn.select2 !== 'undefined') {
+          jQuery(`#${rowId} .item-alker-select`).select2({
+            dropdownParent: jQuery('#modalForm'), // Wajib agar searchbox Select2 tidak tertutup modal
+            placeholder: '-- Pilih ALKER --',
+            width: '100%'
+          });
+        }
+      }
+
+      function previewFoto(e) {
+        var file = e.target.files[0];
+        if (file) {
+          var reader = new FileReader();
+          reader.onload = function(evt) {
+            currentUploadedFotoBase64 = evt.target.result;
+            document.getElementById('fotoPreviewImg').src = evt.target.result;
+            document.getElementById('fotoPreviewContainer').classList.remove('d-none');
+          };
+          reader.readAsDataURL(file);
+        }
+      }
+
+      function handleTxSubmit(e) {
+        e.preventDefault();
+
+        var items = [];
+        document.querySelectorAll('#txItemsContainer > div').forEach(function(row) {
+          var select = row.querySelector('.item-alker-select');
+          if (select && select.value) {
+            var selectedOpt = select.options[select.selectedIndex];
+            items.push({
+              alkerId: select.value,
+              alkerNama: selectedOpt.getAttribute('data-nama') || selectedOpt.text,
+              qty: Number(row.querySelector('.item-qty').value) || 1,
+              kondisi: row.querySelector('.item-kondisi').value,
+              note: row.querySelector('.item-note').value
+            });
+          }
+        });
+
+        if (items.length === 0) {
+          Swal.fire('Perhatian', 'Pilih minimal 1 item Alat Kerja (ALKER)!', 'warning');
+          return;
+        }
+
+        var txData = {
+          id: document.getElementById('formTxId').value,
+          tanggal: document.getElementById('formTanggal').value,
+          pemberi: document.getElementById('formPemberi').value.trim(),
+          penerima: document.getElementById('formPenerima').value.trim(),
+          ulp: document.getElementById('formULP').value,
+          status: document.getElementById('formStatus').value,
+          mengetahui: document.getElementById('formMengetahui').value.trim(),
+          catatan: document.getElementById('formCatatan').value.trim(),
+          fotoBase64: currentUploadedFotoBase64,
+          fotoLink: document.getElementById('formFotoLink').value,
+          sigPemberi: getCanvasData('canvasPemberi'),
+          sigPenerima: getCanvasData('canvasPenerima'),
+          sigMengetahui: getCanvasData('canvasMengetahui'),
+          items: items
+        };
+
+        var btnSave = document.getElementById('btnSaveTx');
+        var originalBtnHtml = btnSave ? btnSave.innerHTML : '';
+        if (btnSave) {
+          btnSave.disabled = true;
+          btnSave.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Menyimpan...</span>';
+        }
+
+        showFullLoading('Menyimpan Transaksi & Upload ke Drive...');
+        gasRun('saveTransaction', Auth.getToken(), txData)
+          .then(function(res) {
+            hideFullLoading();
+            if (btnSave) {
+              btnSave.disabled = false;
+              btnSave.innerHTML = originalBtnHtml;
+            }
+            if (handleSessionExpired(res)) return;
+            if (res.success) {
+              closeModalForm();
+              Swal.fire('Berhasil', 'Transaksi ALKER ' + res.txId + ' berhasil disimpan!', 'success');
+              refreshAllData();
+            } else {
+              Swal.fire('Gagal', res.message, 'error');
+            }
+          }).catch(function(err) {
+            hideFullLoading();
+            if (btnSave) {
+              btnSave.disabled = false;
+              btnSave.innerHTML = originalBtnHtml;
+            }
+            Swal.fire('Error Transaksi', err.message, 'error');
+          });
+      }
+
+      function deleteTx(txId) {
+        Swal.fire({
+          title: 'Hapus Transaksi?',
+          text: 'Transaksi ' + txId + ' akan dihapus dari spreadsheet!',
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: '#e11d48',
+          confirmButtonText: 'Ya, Hapus'
+        }).then(function(res) {
+          if (res.isConfirmed) {
+            showFullLoading('Mengahapus Transaksi...');
+            gasRun('deleteTransaction', Auth.getToken(), txId)
+              .then(function(res) {
+                hideFullLoading();
+                if (handleSessionExpired(res)) return;
+                if (res.success) {
+                  Swal.fire('Berhasil', 'Transaksi terhapus!', 'success');
+                  refreshAllData();
+                } else {
+                  Swal.fire('Gagal', res.message, 'error');
+                }
+              }).catch(function(err) {
+                hideFullLoading();
+                Swal.fire('Error', err.message, 'error');
+              });
+          }
+        });
+      }
+
+      function openPrintModal(txId) {
+        var tx = transactionList.find(function(t) { return t.id === txId; });
+        if (!tx) return;
+
+        document.getElementById('printTxId').innerText = 'ID: ' + tx.id;
+        document.getElementById('printTanggal').innerText = 'Tanggal: ' + tx.tanggal;
+        document.getElementById('printULPHeader').innerText = tx.ulp || 'ULP TERPADU';
+        document.getElementById('printStatusBadge').innerText = tx.status;
+        document.getElementById('printPemberi').innerText = tx.pemberi;
+        document.getElementById('printPenerima').innerText = tx.penerima;
+        document.getElementById('printMengetahui').innerText = tx.mengetahui || '-';
+        document.getElementById('printCatatan').innerText = tx.catatan || '-';
+
+        document.getElementById('printNamePemberi').innerText = tx.pemberi;
+        document.getElementById('printNamePenerima').innerText = tx.penerima;
+       document.getElementById('printNameMengetahui').innerText = tx.mengetahui || '-';
+
+        if (tx.fotoLink) {
+          document.getElementById('printFotoLink').href = tx.fotoLink;
+          document.getElementById('printFotoImg').src = tx.fotoLink;
+          document.getElementById('printFotoWrapper').classList.remove('d-none');
+          document.getElementById('printFotoContainer').classList.remove('d-none');
+        } else {
+          document.getElementById('printFotoWrapper').classList.add('d-none');
+          document.getElementById('printFotoContainer').classList.add('d-none');
+          document.getElementById('printFotoImg').src = '';
+        }
+
+        ['Pemberi', 'Penerima', 'Mengetahui'].forEach(function(role) {
+          var sigKey = 'sig' + role + 'Link';
+          var imgEl = document.getElementById('printImg' + role);
+          var txtEl = document.getElementById('printNo' + role);
+
+          if (tx[sigKey]) {
+            imgEl.src = tx[sigKey];
+            imgEl.classList.remove('d-none');
+            txtEl.classList.add('d-none');
+          } else {
+            imgEl.classList.add('d-none');
+            txtEl.classList.remove('d-none');
+          }
+        });
+
+        var tbody = document.getElementById('printItemsTable');
+        tbody.innerHTML = '';
+        (tx.items || []).forEach(function(item, idx) {
+          tbody.innerHTML += `
+            <tr class="border-b border-slate-200">
+              <td class="p-2 border border-slate-300 text-center">${idx + 1}</td>
+              <td class="p-2 border border-slate-300 font-semibold">${escapeHTML(item.alkerNama)}</td>
+              <td class="p-2 border border-slate-300 text-center font-bold">${item.qty}</td>
+              <td class="p-2 border border-slate-300 text-center">${escapeHTML(item.kondisi || 'Baik')}</td>
+              <td class="p-2 border border-slate-300">${escapeHTML(item.note || '-')}</td>
+            </tr>
+          `;
+        });
+
+        document.getElementById('modalPrint').classList.remove('d-none');
+      }
+
+      function closeModalPrint() {
+        document.getElementById('modalPrint').classList.add('d-none');
+      }
+
+      function filterStokCards() {
+        var query = (document.getElementById('stokSearchInput').value || '').toLowerCase().trim();
+        var cards = document.querySelectorAll('#stokCardsGrid > div');
+        
+        cards.forEach(function(card) {
+          var text = card.textContent || card.innerText;
+          if (text.toLowerCase().indexOf(query) > -1) {
+            card.classList.remove('d-none');
+          } else {
+            card.classList.add('d-none');
+          }
+        });
+      }
+function quickUpdateServis(nopol) {
+        var todayStr = new Date().toISOString().split('T')[0];
+        Swal.fire({
+          title: 'Update Servis Kendaraan',
+          text: 'Konfirmasi tanggal servis untuk Nopol ' + nopol + ':',
+          input: 'date',
+          inputValue: todayStr,
+          showCancelButton: true,
+          confirmButtonText: 'Simpan Servis',
+          confirmButtonColor: '#005082',
+          cancelButtonText: 'Batal'
+        }).then(function(res) {
+          if (res.isConfirmed && res.value) {
+            showFullLoading('Memperbarui status servis...');
+            gasRun('updateServisKendaraan', Auth.getToken(), nopol, res.value).then(function(r) {
+              hideFullLoading();
+              if (handleSessionExpired(r)) return;
+              if (r.success) {
+                Swal.fire('Berhasil', 'Status servis Nopol ' + nopol + ' telah diperbarui!', 'success');
+                refreshAllData();
+              } else {
+                Swal.fire('Gagal', r.message, 'error');
+              }
+            }).catch(function(err) { hideFullLoading(); Swal.fire('Error', err.message, 'error'); });
+          }
+        });
+      }
+      window.AppModule = {
+        handleLogin: handleLogin,
+        logout: logout,
+        toggleMobileSidebar: toggleMobileSidebar,
+        showPage: showPage,
+        renderTxTable: renderTxTable,
+        resetTxFilters: resetTxFilters,
+        openMasterModal: openMasterModal,
+        closeMasterModal: closeMasterModal,
+        editMasterItem: editMasterItem,
+        deleteMasterItem: deleteMasterItem,
+        handleMasterSubmit: handleMasterSubmit,
+        openModalForm: openModalForm,
+        closeModalForm: closeModalForm,
+        addTxItemRow: addTxItemRow,
+        previewFoto: previewFoto,
+        handleTxSubmit: handleTxSubmit,
+        deleteTx: deleteTx,
+        clearCanvas: clearCanvas,
+        openPrintModal: openPrintModal,
+        closeModalPrint: closeModalPrint,
+        filterStokCards: filterStokCards,
+        loadInitialData: refreshAllData,
+        openKendaraanModal: openKendaraanModal,
+        closeKendaraanModal: closeKendaraanModal,
+        editKendaraanItem: editKendaraanItem,
+        deleteKendaraanItem: deleteKendaraanItem,
+        handleKendaraanSubmit: handleKendaraanSubmit,
+        renderKendaraanTable: renderKendaraanTable,
+        renderExpiredTable: renderExpiredTable,
+        renderMasterTable: renderMasterTable,
+        quickUpdateServis: quickUpdateServis
+      };
+
+      function renderKendaraanTable() {
+        var tbody = document.getElementById('kendaraanTableBody');
+        tbody.innerHTML = '';
+        
+        var searchInput = document.getElementById('kendaraanSearchInput');
+        var query = searchInput ? searchInput.value.toLowerCase().trim() : '';
+        
+        var filterServisEl = document.getElementById('kendaraanFilterServis');
+        var filterServis = filterServisEl ? filterServisEl.value : '';
+        
+        var today = new Date();
+
+        var filteredKendaraan = kendaraanList.filter(function(k) {
+          var matchSearch = k.nopol.toLowerCase().includes(query) || 
+                            (k.area || '').toLowerCase().includes(query) || 
+                            (k.rayon || '').toLowerCase().includes(query);
+
+          var isSudahServis = false;
+          if (k.tglServis) {
+            var sDate = new Date(k.tglServis);
+            if (!isNaN(sDate.getTime()) && sDate.getFullYear() === today.getFullYear() && sDate.getMonth() === today.getMonth()) {
+              isSudahServis = true;
+            }
+          }
+
+          var matchServis = true;
+          if (filterServis === 'SUDAH') matchServis = isSudahServis;
+          if (filterServis === 'BELUM') matchServis = !isSudahServis;
+
+          return matchSearch && matchServis;
+        });
+
+        if (filteredKendaraan.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="12" class="p-4 text-center text-slate-400">Data kendaraan tidak ditemukan.</td></tr>';
+          return;
+        }
+
+        var monthsMap = {'januari':0, 'februari':1, 'maret':2, 'april':3, 'mei':4, 'juni':5, 'juli':6, 'agustus':7, 'september':8, 'oktober':9, 'november':10, 'desember':11};
+        var today = new Date();
+
+        filteredKendaraan.forEach(function(k) {
+          var statusBadge = '-';
+          if (k.habisMasaEkonomis) {
+            var parts = k.habisMasaEkonomis.trim().split(' ');
+            if (parts.length >= 2) {
+              var mStr = parts[0].toLowerCase();
+              var yNum = parseInt(parts[1]);
+              if (monthsMap[mStr] !== undefined && !isNaN(yNum)) {
+                var expDate = new Date(yNum, monthsMap[mStr], 1);
+                var diffMonths = (expDate.getFullYear() - today.getFullYear()) * 12 + (expDate.getMonth() - today.getMonth());
+                
+                if (diffMonths <= 0) {
+                  statusBadge = '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[10px] whitespace-nowrap"><i class="fa-solid fa-triangle-exclamation"></i> EXPIRED</span>';
+                } else if (diffMonths <= 6) {
+                  statusBadge = '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-700 font-bold text-[10px] whitespace-nowrap"><i class="fa-solid fa-clock"></i> SISA ' + diffMonths + ' BLN</span>';
+                } else {
+                  statusBadge = '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold text-[10px] whitespace-nowrap"><i class="fa-solid fa-check"></i> LAYAK (' + diffMonths + ' Bln)</span>';
+                }
+              }
+            }
+          }
+
+          var servisBadge = '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[10px] whitespace-nowrap"><i class="fa-solid fa-triangle-exclamation mr-1"></i> BELUM SERVIS</span>';
+          if (k.tglServis) {
+            var servisDate = new Date(k.tglServis);
+            if (!isNaN(servisDate.getTime()) && servisDate.getFullYear() === today.getFullYear() && servisDate.getMonth() === today.getMonth()) {
+              servisBadge = '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold text-[10px] whitespace-nowrap"><i class="fa-solid fa-circle-check mr-1"></i> SUDAH SERVIS</span>';
+            }
+          }
+
+          tbody.innerHTML += `
+            <tr class="hover:bg-slate-50 text-[11px]">
+              <td class="p-2 text-slate-600 whitespace-nowrap">${escapeHTML(k.area)}</td>
+              <td class="p-2 text-slate-600 whitespace-nowrap">${escapeHTML(k.rayon)}</td>
+              <td class="p-2 font-bold text-pln-darkblue uppercase whitespace-nowrap"><span class="bg-slate-100 border border-slate-300 px-1.5 py-0.5 rounded">${escapeHTML(k.nopol)}</span></td>
+              <td class="p-2 font-semibold text-slate-800 whitespace-nowrap">${escapeHTML(k.peruntukan)}</td>
+              <td class="p-2 text-slate-600 whitespace-nowrap">${escapeHTML(k.jenis)}</td>
+              <td class="p-2 text-slate-600 whitespace-nowrap">${escapeHTML(k.bahanBakar)}</td>
+              <td class="p-2 text-slate-600 whitespace-nowrap">${escapeHTML(k.vendor)}</td>
+              <td class="p-2 text-slate-600 whitespace-nowrap">${escapeHTML(k.bulanPemberian)} ${escapeHTML(k.tahunPemberian)}</td>
+              <td class="p-2 text-slate-800 font-bold whitespace-nowrap">${escapeHTML(k.habisMasaEkonomis)}</td>
+              <td class="p-2 text-center whitespace-nowrap">${statusBadge}</td>
+              <td class="p-2 text-slate-600 whitespace-nowrap">${escapeHTML(k.kondisiSaat)}</td>
+              <td class="p-2 text-center whitespace-nowrap">${servisBadge}</td>
+              <td class="p-2 text-center space-x-1 admin-only whitespace-nowrap">
+                <button onclick="window.AppModule.quickUpdateServis('${escapeHTML(k.nopol)}')" class="px-2 py-1 bg-amber-50 text-amber-600 hover:bg-amber-100 rounded-lg" title="Update Servis Bulan Ini"><i class="fa-solid fa-wrench"></i></button>
+                <button onclick="window.AppModule.editKendaraanItem('${escapeHTML(k.nopol)}')" class="px-2 py-1 bg-blue-50 text-pln-blue hover:bg-blue-100 rounded-lg"><i class="fa-solid fa-pen-to-square"></i></button>
+                <button onclick="window.AppModule.deleteKendaraanItem('${escapeHTML(k.nopol)}')" class="px-2 py-1 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg"><i class="fa-solid fa-trash"></i></button>
+              </td>
+            </tr>
+          `;
+        });
+        if (currentUser && currentUser.role !== 'Admin') {
+          document.querySelectorAll('#page-kendaraan .admin-only').forEach(function(el) { el.classList.add('d-none'); });
+        }
+      }
+
+      function openKendaraanModal(item) {
+        document.getElementById('modalKendaraan').classList.remove('d-none');
+        var form = document.getElementById('kendaraanForm');
+        if (item) {
+          document.getElementById('modalKendaraanTitle').innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Edit Kendaraan';
+          document.getElementById('kendaraanNopol').readOnly = true;
+          document.getElementById('kendaraanNopol').classList.add('bg-slate-100');
+          
+          document.getElementById('kendaraanArea').value = item.area || '';
+          document.getElementById('kendaraanRayon').value = item.rayon || '';
+          document.getElementById('kendaraanNopol').value = item.nopol || '';
+          document.getElementById('kendaraanPeruntukan').value = item.peruntukan || '';
+          document.getElementById('kendaraanJenis').value = item.jenis || '';
+          document.getElementById('kendaraanBahanBakar').value = item.bahanBakar || 'Bensin';
+          document.getElementById('kendaraanVendor').value = item.vendor || '';
+          document.getElementById('kendaraanBulanPemberian').value = item.bulanPemberian || 'Januari';
+          document.getElementById('kendaraanTahunPemberian').value = item.tahunPemberian || '';
+          document.getElementById('kendaraanHabisMasa').value = item.habisMasaEkonomis || '';
+          document.getElementById('kendaraanKondisiSaat').value = item.kondisiSaat || '';
+          document.getElementById('kendaraanSpesifikasi').value = item.spesifikasiRab || '';
+          document.getElementById('kendaraanTglServis').value = item.tglServis || '';
+        } else {
+          document.getElementById('modalKendaraanTitle').innerHTML = '<i class="fa-solid fa-truck"></i> Tambah Kendaraan';
+          form.reset();
+          document.getElementById('kendaraanNopol').readOnly = false;
+          document.getElementById('kendaraanNopol').classList.remove('bg-slate-100');
+        }
+      }
+
+      function closeKendaraanModal() { document.getElementById('modalKendaraan').classList.add('d-none'); }
+
+      function editKendaraanItem(nopol) {
+        var item = kendaraanList.find(function(k) { return k.nopol === nopol; });
+        if (item) openKendaraanModal(item);
+      }
+
+      function deleteKendaraanItem(nopol) {
+        Swal.fire({ title: 'Hapus Kendaraan?', text: 'Data akan dihapus permanen!', icon: 'warning', showCancelButton: true, confirmButtonColor: '#e11d48', confirmButtonText: 'Hapus' }).then(function(res) {
+          if (res.isConfirmed) {
+            showFullLoading('Menghapus Kendaraan...');
+            gasRun('deleteKendaraanData', Auth.getToken(), nopol).then(function(res) {
+              hideFullLoading();
+              if (handleSessionExpired(res)) return;
+              if (res.success) { Swal.fire('Berhasil', 'Data terhapus!', 'success'); refreshAllData(); } else { Swal.fire('Gagal', res.message, 'error'); }
+            }).catch(function(err) { hideFullLoading(); Swal.fire('Error', err.message, 'error'); });
+          }
+        });
+      }
+
+      function handleKendaraanSubmit(e) {
+        e.preventDefault();
+        var itemData = {
+          area: document.getElementById('kendaraanArea').value.trim(),
+          rayon: document.getElementById('kendaraanRayon').value.trim(),
+          nopol: document.getElementById('kendaraanNopol').value.trim(),
+          peruntukan: document.getElementById('kendaraanPeruntukan').value.trim(),
+          jenis: document.getElementById('kendaraanJenis').value.trim(),
+          bahanBakar: document.getElementById('kendaraanBahanBakar').value,
+          vendor: document.getElementById('kendaraanVendor').value.trim(),
+          bulanPemberian: document.getElementById('kendaraanBulanPemberian').value,
+          tahunPemberian: document.getElementById('kendaraanTahunPemberian').value.trim(),
+          habisMasaEkonomis: document.getElementById('kendaraanHabisMasa').value.trim(),
+          kondisiSaat: document.getElementById('kendaraanKondisiSaat').value.trim(),
+          spesifikasiRab: document.getElementById('kendaraanSpesifikasi').value.trim(),
+          tglServis: document.getElementById('kendaraanTglServis').value
+        };
+        showFullLoading('Menyimpan Data Kendaraan...');
+        gasRun('saveKendaraanData', Auth.getToken(), itemData).then(function(res) {
+          hideFullLoading();
+          if (handleSessionExpired(res)) return;
+          if (res.success) { closeKendaraanModal(); Swal.fire('Berhasil', 'Kendaraan tersimpan!', 'success'); refreshAllData(); } else { Swal.fire('Gagal', res.message, 'error'); }
+        }).catch(function(err) { hideFullLoading(); Swal.fire('Error', err.message, 'error'); });
+      }
+
+      document.addEventListener('DOMContentLoaded', function() {
+        checkLoginState();
+      });
+
+    })();
+  </script>
+</body>
+</html>
